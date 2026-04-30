@@ -42,10 +42,9 @@
                     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                         @foreach($rekomendasiProduk->take(10) as $rekom)
                             @php
-                                $foto = $rekom['foto_produk'] ?? 'images/no-image.png';
-                                $fotoUrl = (str_starts_with($foto, 'http'))
-                                    ? ((str_contains($foto, 'ngrok-free.app') || str_contains($foto, 'zrok.io')) ? route('image.proxy', ['url' => $foto]) : $foto)
-                                    : asset('images/foto_produk/' . basename($foto));
+                                $foto = $rekom['foto_produk'] ?? null;
+                                $gudangBase = preg_replace('#/api/v\d+$#', '', config('gudang.api_url', ''));
+                                $fotoUrl = ($foto && str_starts_with($foto, 'http')) ? rtrim($gudangBase, '/') . parse_url($foto, PHP_URL_PATH) : 'https://via.placeholder.com/200x200?text=Produk';
                             @endphp
                             <div
                                 class="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg hover:border-red-200 transition-all duration-300 overflow-hidden group">
@@ -106,10 +105,9 @@
                 @forelse ($orders as $order)
                     @php
                         $firstItem = $order->items->first();
-                        $foto = $firstItem->foto_snapshot ?? 'images/no-image.png';
-                        $image = (str_starts_with($foto, 'http'))
-                            ? ((str_contains($foto, 'ngrok-free.app') || str_contains($foto, 'zrok.io')) ? route('image.proxy', ['url' => $foto]) : $foto)
-                            : asset('images/foto_produk/' . basename($foto));
+                        $foto = $firstItem->foto_snapshot ?? null;
+                        $gudangBase = preg_replace('#/api/v\d+$#', '', config('gudang.api_url', ''));
+                        $image = ($foto && str_starts_with($foto, 'http')) ? rtrim($gudangBase, '/') . parse_url($foto, PHP_URL_PATH) : 'https://via.placeholder.com/80x80?text=Produk';
                     @endphp
 
                     <a href="{{ route('orders.show', $order->order_id) }}"

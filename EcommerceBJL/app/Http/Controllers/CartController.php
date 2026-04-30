@@ -33,6 +33,29 @@ class CartController extends Controller
             $diskonPersen = 0;
         }
 
+        $allProducts = app(GudangApiService::class)->getProducts();
+        $stokData = app(GudangApiService::class)->getStock();
+
+        foreach ($cartItems as $item) {
+            $apiProduct = $allProducts->firstWhere('kode_barang', $item->kode_barang);
+            $stokItem = $stokData->get($item->kode_barang);
+            $stokKarton = (float) ($stokItem['total_karton'] ?? 0);
+            
+            $item->satuan_jual = $apiProduct->satuan_jual ?? 'pcs';
+            $item->isi_per_karton = $apiProduct->jml_barang_per_karton ?? 1;
+            
+            // Hitung stok tersedia dalam satuan jual
+            $item->stok_tersedia = (strtolower($item->satuan_jual) === 'karton' || strtolower($item->satuan_jual) === 'dus') 
+                ? floor($stokKarton)
+                : floor($stokKarton * $item->isi_per_karton);
+                
+            // Jika jumlah di keranjang melebihi stok, sesuaikan
+            if ($item->jumlah > $item->stok_tersedia && $item->stok_tersedia > 0) {
+                $item->jumlah = max(1, $item->stok_tersedia);
+                $item->save();
+            }
+        }
+
         return view('chart.index', compact('cartItems', 'subtotal', 'diskonPersen', 'kategoriNama'));
     }
 
@@ -76,9 +99,20 @@ class CartController extends Controller
                     ->first();
 
         $jumlahDiKeranjang = $cart ? (int) $cart->jumlah : 0;
+        
+        $isiPerKarton = (int) ($apiProduct->jml_barang_per_karton ?? 1);
+        $satuanJual = strtolower($apiProduct->satuan_jual ?? 'pcs');
+        
+        $stokTersedia = ($satuanJual === 'karton' || $satuanJual === 'dus')
+            ? floor($stokKarton)
+            : floor($stokKarton * $isiPerKarton);
 
-        if ($stokKarton <= 0) {
-            return back()->with('error', 'Stok barang "' . ($apiProduct['nama_barang'] ?? '-') . '" sedang habis di gudang.');
+        if ($stokTersedia <= 0) {
+            return back()->with('error', 'Stok barang "' . ($apiProduct->nama_barang ?? '-') . '" sedang habis di gudang.');
+        }
+        
+        if ($jumlahDiKeranjang + 1 > $stokTersedia) {
+            return back()->with('error', 'Tidak dapat menambahkan lebih banyak. Sisa stok ' . $stokTersedia . ' ' . $apiProduct->satuan_jual);
         }
 
         if ($cart) {
@@ -136,14 +170,35 @@ class CartController extends Controller
     {
         $cart = Cart::findOrFail($id);
 
+        $allProducts = app(GudangApiService::class)->getProducts();
+        $apiProduct = $allProducts->firstWhere('kode_barang', $cart->kode_barang);
+        
+        $stokData = app(GudangApiService::class)->getStock();
+        $stokItem = $stokData->get($cart->kode_barang);
+        
+        $stokKarton = (float) ($stokItem['total_karton'] ?? 0);
+        $isiPerKarton = (int) ($apiProduct->jml_barang_per_karton ?? 1);
+        $satuanJual = strtolower($apiProduct->satuan_jual ?? 'pcs');
+        
+        $stokTersedia = ($satuanJual === 'karton' || $satuanJual === 'dus')
+            ? floor($stokKarton)
+            : floor($stokKarton * $isiPerKarton);
+
+        $newJumlah = $cart->jumlah;
+
         if ($request->input('action') === 'increase') {
-            $cart->jumlah += 1;
+            $newJumlah += 1;
         } elseif ($request->input('action') === 'decrease') {
-            $cart->jumlah = max(1, $cart->jumlah - 1);
+            $newJumlah = max(1, $cart->jumlah - 1);
         } elseif ($request->filled('jumlah')) {
-            $cart->jumlah = max(1, (int) $request->input('jumlah'));
+            $newJumlah = max(1, (int) $request->input('jumlah'));
         }
 
+        if ($newJumlah > $stokTersedia) {
+            return back()->with('error', 'Gagal memperbarui. Sisa stok hanya ' . $stokTersedia . ' ' . ($apiProduct->satuan_jual ?? 'pcs'));
+        }
+        
+        $cart->jumlah = $newJumlah;
         $cart->save();
 
         return back()->with('success', 'Jumlah produk diperbarui');

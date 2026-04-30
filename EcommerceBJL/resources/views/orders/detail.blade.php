@@ -99,10 +99,9 @@
                 <div class="divide-y divide-gray-50">
                     @forelse($order->items as $item)
                     @php
-                        $foto = $item->foto_snapshot ?? 'images/no-image.png';
-                        $image = (str_starts_with($foto, 'http')) 
-                            ? ((str_contains($foto, 'ngrok-free.app') || str_contains($foto, 'zrok.io')) ? route('image.proxy', ['url' => $foto]) : $foto)
-                            : asset('images/foto_produk/' . basename($foto));
+                        $foto = $item->foto_snapshot ?? null;
+                        $gudangBase = preg_replace('#/api/v\d+$#', '', config('gudang.api_url', ''));
+                        $image = ($foto && str_starts_with($foto, 'http')) ? rtrim($gudangBase, '/') . parse_url($foto, PHP_URL_PATH) : 'https://via.placeholder.com/80x80?text=Produk';
                         $nama = $item->nama_barang_snapshot ?? ($item->nama_barang ?? 'Produk');
                     @endphp
                     <div class="p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 group">

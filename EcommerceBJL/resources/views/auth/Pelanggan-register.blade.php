@@ -20,8 +20,8 @@
                 </div>
 
                 <div class="relative w-full max-w-[180px] transition-transform hover:scale-105 duration-500">
-                    <img src="{{ asset('build/assets/images/troli.png') }}"
-                         alt="Register" class="w-full h-auto">
+                    <img src="{{ asset('images/static/Logo_fanjaya_1.png') }}"
+                         alt="Logo Fanjaya" class="w-full h-auto">
                 </div>
                 
                 <!-- <div class="mt-6 space-y-2">

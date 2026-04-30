@@ -119,8 +119,8 @@ class OrderController extends Controller
 
                 // Push data Surat Jalan ke Live API Gudang
                 try {
-                    $apiUrl = env('GUDANG_API_URL', 'https://gt01rwrdd1dy.shares.zrok.io/api/v1') . '/surat-jalan';
-                    $apiKey = env('GUDANG_API_KEY', '123456789_berkahjayalumintu');
+                    $apiUrl = config('gudang.api_url') . '/surat-jalan';
+                    $apiKey = config('gudang.api_key');
 
                     $apiItems = [];
                     foreach ($order->items as $item) {
@@ -309,8 +309,8 @@ private function createSuratJalanAndSync($order)
 
     // Push data Surat Jalan ke Live API Gudang
     try {
-        $apiUrl = env('GUDANG_API_URL', 'https://gt01rwrdd1dy.shares.zrok.io/api/v1') . '/surat-jalan';
-        $apiKey = env('GUDANG_API_KEY', '123456789_berkahjayalumintu');
+        $apiUrl = config('gudang.api_url') . '/surat-jalan';
+        $apiKey = config('gudang.api_key');
 
         // Ambil alamat pelanggan dari relasi order
         $alamatPenerima = $order->alamat ?? ($pelangganOrder->alamat ?? 'Tidak tersedia');
@@ -550,13 +550,12 @@ public function confirmReceived($orderId)
 
     // Update status pengiriman di Gudang API secara live
     try {
-        $baseUrl = config('gudang.api_url', env('GUDANG_API_URL', 'https://gt01rwrdd1dy.shares.zrok.io/api/v1'));
-        $apiKey = config('gudang.api_key', env('GUDANG_API_KEY', '123456789_berkahjayalumintu'));
+        $baseUrl = config('gudang.api_url');
+        $apiKey = config('gudang.api_key');
         
         \Illuminate\Support\Facades\Http::withHeaders([
             'Accept' => 'application/json',
             'X-API-KEY' => $apiKey,
-            'ngrok-skip-browser-warning' => 'true',
         ])->withOptions(['verify' => false, 'timeout' => 5])
           ->post("{$baseUrl}/pengiriman/{$order->order_id}/terkirim");
     } catch (\Exception $e) {
@@ -583,9 +582,30 @@ public function cancelOrder($orderId)
         return redirect()->back()->with('success', 'Pesanan belum dibayar berhasil dibatalkan.');
     }
 
-    // Jika sudah dibayar, ajukan pembatalan ke admin
+    // Jika sudah dibayar, ajukan pembatalan ke admin (via API Gudang)
     $order->cancel_requested = 1;
     $order->save();
+
+    // Kirim notifikasi pengajuan refund/batal ke Aplikasi Gudang
+    try {
+        $baseUrl = config('gudang.api_url');
+        $apiKey = config('gudang.api_key');
+        
+        $response = \Illuminate\Support\Facades\Http::withHeaders([
+            'Accept' => 'application/json',
+            'X-API-KEY' => $apiKey,
+        ])->withOptions(['verify' => false, 'timeout' => 5])
+          ->post("{$baseUrl}/surat-jalan/{$order->order_id}/cancel-request");
+
+        if (!$response->successful()) {
+            \Illuminate\Support\Facades\Log::warning('Gagal kirim notif pembatalan ke Gudang: ', [
+                'status' => $response->status(),
+                'response' => $response->json()
+            ]);
+        }
+    } catch (\Exception $e) {
+        \Illuminate\Support\Facades\Log::error('API Gudang Error (Pembatalan): ' . $e->getMessage());
+    }
 
     return redirect()->back()->with('success', 'Pengajuan pembatalan telah dikirim. Menunggu konfirmasi admin untuk memproses refund.');
 }
@@ -612,9 +632,9 @@ public function saldoPage()
         $orders = $query->get();
         if ($orders->isEmpty()) return;
 
-        $baseUrl = config('gudang.api_url', env('GUDANG_API_URL', 'https://gt01rwrdd1dy.shares.zrok.io/api/v1'));
+        $baseUrl = config('gudang.api_url');
         $apiUrl = $baseUrl . '/surat-jalan';
-        $apiKey = config('gudang.api_key', env('GUDANG_API_KEY', '123456789_berkahjayalumintu'));
+        $apiKey = config('gudang.api_key');
 
         foreach ($orders as $order) {
             $sj_id_to_check = $order->order_id;
@@ -624,14 +644,12 @@ public function saldoPage()
                 $responseSj = \Illuminate\Support\Facades\Http::withHeaders([
                     'Accept' => 'application/json',
                     'X-API-KEY' => $apiKey,
-                    'ngrok-skip-browser-warning' => 'true',
                 ])->withOptions(['verify' => false, 'timeout' => 2])->get("{$baseUrl}/surat-jalan/{$sj_id_to_check}");
 
                 // Ambil status Pengiriman
                 $responsePengiriman = \Illuminate\Support\Facades\Http::withHeaders([
                     'Accept' => 'application/json',
                     'X-API-KEY' => $apiKey,
-                    'ngrok-skip-browser-warning' => 'true',
                 ])->withOptions(['verify' => false, 'timeout' => 2])->get("{$baseUrl}/pengiriman/{$sj_id_to_check}");
 
                 $sjData = $responseSj->json('data') ?? [];
@@ -648,6 +666,29 @@ public function saldoPage()
                     if ($order->status === 'dibayar') {
                         $newOrderStatus = 'dikemas';
                     }
+                } elseif (in_array($sjStatus, ['ditolak', 'batal', 'dibatalkan', 'gagal'])) {
+                    $newOrderStatus = 'batal';
+
+                    // Lakukan refund otomatis jika pesanan sudah dibayar sebelumnya
+                    if (in_array($order->status, ['dibayar', 'dikemas', 'dikirim', 'selesai'])) {
+                        $pelanggan = \App\Models\Pelanggan::find($order->pelanggan_id);
+                        if ($pelanggan) {
+                            $saldoSebelum = $pelanggan->saldo;
+                            $pelanggan->saldo += $order->total;
+                            $pelanggan->save();
+
+                            // Buat riwayat transaksi refund
+                            \App\Models\SaldoTransaction::create([
+                                'pelanggan_id' => $pelanggan->pelanggan_id,
+                                'tipe' => 'pengisian',
+                                'jumlah' => $order->total,
+                                'saldo_sebelum' => $saldoSebelum,
+                                'saldo_sesudah' => $pelanggan->saldo,
+                                'order_id' => $order->order_id,
+                                'keterangan' => 'Refund otomatis pembatalan pesanan',
+                            ]);
+                        }
+                    }
                 }
 
                 if ($newOrderStatus !== $order->status) {
@@ -662,5 +703,76 @@ public function saldoPage()
             }
         }
     }
+    public function handleGudangWebhook(Request $request)
+    {
+        $payload = $request->all();
+        \Illuminate\Support\Facades\Log::info('Webhook dari Gudang diterima:', $payload);
 
+        $sj_id = $payload['sj_id'] ?? null;
+        $status = strtolower($payload['status'] ?? '');
+
+        if (!$sj_id || !$status) {
+            return response()->json(['success' => false, 'message' => 'Invalid payload'], 400);
+        }
+
+        $order = Order::where('order_id', $sj_id)->first();
+        if (!$order) {
+            return response()->json(['success' => false, 'message' => 'Order not found'], 404);
+        }
+
+        $newOrderStatus = $order->status;
+
+        if (in_array($status, ['ditolak', 'batal', 'dibatalkan', 'gagal'])) {
+            $newOrderStatus = 'batal';
+
+            // Lakukan refund otomatis jika pesanan sudah dibayar sebelumnya
+            if (in_array($order->status, ['dibayar', 'dikemas', 'dikirim', 'selesai'])) {
+                $pelanggan = \App\Models\Pelanggan::find($order->pelanggan_id);
+                if ($pelanggan) {
+                    $saldoSebelum = $pelanggan->saldo;
+                    $pelanggan->saldo += $order->total;
+                    $pelanggan->save();
+
+                    // Buat riwayat transaksi refund
+                    \App\Models\SaldoTransaction::create([
+                        'pelanggan_id' => $pelanggan->pelanggan_id,
+                        'tipe' => 'pengisian',
+                        'jumlah' => $order->total,
+                        'saldo_sebelum' => $saldoSebelum,
+                        'saldo_sesudah' => $pelanggan->saldo,
+                        'order_id' => $order->order_id,
+                        'keterangan' => 'Refund otomatis pembatalan pesanan (Via Webhook)',
+                    ]);
+                }
+            }
+        } elseif ($status === 'disetujui') {
+            if ($order->status === 'dibayar') {
+                $newOrderStatus = 'dikemas';
+            }
+        } elseif ($status === 'dalam perjalanan' || $status === 'dikirim') {
+            $newOrderStatus = 'dikirim';
+        }
+
+        if ($newOrderStatus !== $order->status) {
+            $order->status = $newOrderStatus;
+            $order->save();
+        }
+
+        return response()->json(['success' => true, 'message' => 'Status updated successfully']);
+    }
+
+    public function pollingStatus(Request $request)
+    {
+        $userId = Auth::guard('pelanggan')->id();
+        if (!$userId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        // Ambil status terbaru dari semua pesanan aktif
+        $orders = Order::where('pelanggan_id', $userId)
+            ->select('order_id', 'status')
+            ->get();
+
+        return response()->json(['success' => true, 'data' => $orders]);
+    }
 }

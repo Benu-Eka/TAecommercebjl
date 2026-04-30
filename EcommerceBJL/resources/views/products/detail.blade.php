@@ -30,8 +30,8 @@
                     $image = $product->foto_produk;
                 @endphp
 
-                @if($image && Str::startsWith($image, ['http', 'https', 'data:', '/storage', 'storage', 'build']))
-                    <img src="{{ (str_contains($image, 'ngrok-free.app') || str_contains($image, 'zrok.io')) ? route('image.proxy', ['url' => $image]) : (Str::startsWith($image, ['storage', 'build']) ? asset($image) : $image) }}"
+                @if($image && Str::startsWith($image, ['http', 'https', 'data:']))
+                    <img src="{{ Str::startsWith($image, ['storage', 'build']) ? asset($image) : $image }}"
                          alt="{{ $product->nama_barang }}"
                          class="w-full max-w-sm h-auto rounded-lg shadow-md object-contain border">
                 @elseif($image)
@@ -73,12 +73,16 @@
                         <span class="font-semibold">Stok Tersedia:</span>
                         @php
                             $stokKarton = $product->total_karton ?? 0;
+                            $stokPcs = $product->total_stok_pcs ?? 0;
                             $stokStatus = $product->stok_status ?? 'habis';
+                            $satuan = strtolower($product->satuan_jual ?? 'pcs');
+                            $isKarton = ($satuan === 'karton' || $satuan === 'dus');
+                            $realStock = $isKarton ? $stokKarton : $stokPcs;
                         @endphp
-                        @if($stokKarton > 0)
+                        @if($realStock > 0)
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold
                                 {{ $stokStatus === 'menipis' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700' }}">
-                                {{ number_format($stokKarton, 1) }} Karton ({{ $product->total_stok_pcs ?? 0 }} pcs)
+                                {{ number_format($stokKarton, 1) }} Karton ({{ $stokPcs }} pcs)
                                 @if($stokStatus === 'menipis')
                                     — Stok Menipis!
                                 @endif
@@ -113,7 +117,7 @@
                     @csrf
                     <input type="hidden" name="kode_barang" value="{{ $product->kode_barang }}">
 
-                    @if($stokKarton > 0)
+                    @if($realStock > 0)
                         <button type="submit"
                             class="bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-3
                                    rounded-lg shadow transition">
@@ -154,8 +158,9 @@
                         :price="number_format($item->harga_jual, 0, ',', '.')"
                         :image="$item->foto_produk"
                         :productLink="route('product.detail', $item->kode_barang)"
-                        :stock="$item->total_karton"
+                        :stock="(strtolower($item->satuan_jual ?? 'pcs') === 'karton' || strtolower($item->satuan_jual ?? 'pcs') === 'dus') ? $item->total_karton : ($item->total_stok_pcs ?? 0)"
                         :stokStatus="$item->stok_status"
+                        :satuanJual="$item->satuan_jual ?? 'Karton'"
                     />
                 @endforeach
             </div>

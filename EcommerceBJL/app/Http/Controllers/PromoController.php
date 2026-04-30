@@ -10,8 +10,8 @@ class PromoController extends Controller
 {
     public function index()
     {
-        $apiUrl = env('GUDANG_API_URL');
-        $apiKey = env('GUDANG_API_KEY');
+        $apiUrl = config('gudang.api_url');
+        $apiKey = config('gudang.api_key');
 
         $flashsales = collect();
 

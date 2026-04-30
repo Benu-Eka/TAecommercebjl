@@ -268,4 +268,53 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Polling Status Pesanan secara Real-time
+    let currentStatuses = {};
+
+    function fetchStatuses(isInitial = false) {
+        fetch('{{ route('orders.polling') }}')
+            .then(res => res.json())
+            .then(res => {
+                if(res.success && res.data) {
+                    let hasUpdate = false;
+                    let updatedOrderId = null;
+                    let updatedStatus = null;
+
+                    res.data.forEach(order => {
+                        if (!isInitial) {
+                            if (currentStatuses[order.order_id] && currentStatuses[order.order_id] !== order.status) {
+                                hasUpdate = true;
+                                updatedOrderId = order.order_id;
+                                updatedStatus = order.status;
+                            }
+                        }
+                        currentStatuses[order.order_id] = order.status;
+                    });
+
+                    if (hasUpdate) {
+                        Swal.fire({
+                            title: 'Pembaruan Pesanan!',
+                            text: 'Status pesanan ' + updatedOrderId + ' telah berubah.',
+                            icon: 'info',
+                            confirmButtonColor: '#ef4444',
+                            confirmButtonText: 'Muat Ulang'
+                        }).then((result) => {
+                            window.location.reload();
+                        });
+                    }
+                }
+            })
+            .catch(err => console.error('Polling error:', err));
+    }
+
+    // Panggil saat pertama dimuat untuk menyimpan state awal
+    fetchStatuses(true);
+
+    // Jalankan polling setiap 10 detik (10000ms)
+    setInterval(() => fetchStatuses(false), 10000);
+});
+</script>
+
 @endsection

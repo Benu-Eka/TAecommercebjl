@@ -5,10 +5,11 @@
     'oldPrice' => null,
     'discount' => null,
     'image',
-    'productLink' => '#',  {{-- ✅ tambahkan default agar tidak undefined --}}
+    'productLink' => '#',  
     'variasi' => null,
     'stock' => null,
     'stokStatus' => null,
+    'satuanJual' => 'Karton',
 ])
 
 <a href="{{ $productLink }}" 
@@ -27,7 +28,7 @@
     <div class="p-4 flex flex-col items-center">
         <div class="h-36 w-full flex justify-center items-center mb-4 overflow-hidden">
             @if(Str::startsWith($image, ['http', 'https', 'data:']))
-                <img src="{{ (str_contains($image, 'ngrok-free.app') || str_contains($image, 'zrok.io')) ? route('image.proxy', ['url' => $image]) : $image }}" 
+                <img src="{{ $image }}" 
                      alt="{{ $name }}" 
                      class="h-full w-auto object-contain transition-transform duration-300 group-hover:scale-105">
             @else
@@ -58,7 +59,7 @@
             {{-- 💰 Harga --}}
             <div class="flex justify-center items-end space-x-2 mb-2">
                 <span class="text-lg font-bold text-green-600">Rp {{ $price }}</span>
-                <span class="text-xs text-gray-400">/ Karton</span>
+                <span class="text-xs text-gray-400">/ {{ $satuanJual }}</span>
             </div>
 
             {{-- 📦 Stok --}}
@@ -70,11 +71,11 @@
                         </span>
                     @elseif($stokStatus === 'menipis' || $stock <= 5)
                         <span class="text-amber-600 font-bold bg-amber-50 px-2.5 py-1 rounded-full border border-amber-100 text-[10px] uppercase tracking-wider shadow-sm">
-                            <i class="fa-solid fa-triangle-exclamation mr-1"></i> Sisa {{ $stock }} Karton
+                            <i class="fa-solid fa-triangle-exclamation mr-1"></i> Sisa {{ $stock }} {{ ucfirst($satuanJual) }}
                         </span>
                     @else
                         <span class="text-green-700 font-bold bg-green-50 px-2.5 py-1 rounded-full border border-green-100 text-[10px] uppercase tracking-wider shadow-sm">
-                            <i class="fa-solid fa-check mr-1"></i> Tersedia {{ $stock }} Karton
+                            <i class="fa-solid fa-check mr-1"></i> Tersedia {{ $stock }} {{ ucfirst($satuanJual) }}
                         </span>
                     @endif
                 </div>

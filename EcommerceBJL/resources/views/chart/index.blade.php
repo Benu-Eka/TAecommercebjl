@@ -75,12 +75,10 @@
                                     <td class="py-6 px-4">
                                         <div class="flex items-center gap-4">
                                             @php
-                                                // Handle absolute URL from API or relative path
-                                                $imgSrc = (str_starts_with($foto, 'http')) 
-                                                    ? $foto 
-                                                    : asset('images/foto_produk/' . basename($foto));
+                                                $gudangBase = preg_replace('#/api/v\d+$#', '', config('gudang.api_url', ''));
+                                                $imgSrc = ($foto && str_starts_with($foto, 'http')) ? rtrim($gudangBase, '/') . parse_url($foto, PHP_URL_PATH) : asset('images/no-image.png');
                                             @endphp
-                                            <img src="{{ (str_contains($imgSrc, 'ngrok-free.app') || str_contains($imgSrc, 'zrok.io')) ? route('image.proxy', ['url' => $imgSrc]) : $imgSrc }}"
+                                            <img src="{{ $imgSrc }}"
                                                  class="w-16 h-16 object-cover rounded-xl border"
                                                  onerror="this.onerror=null;this.src='{{ asset('images/no-image.png') }}';">
                                             <div>
@@ -91,6 +89,13 @@
                                                     <span class="text-xs text-red-500 font-semibold">
                                                         Produk sudah tidak tersedia
                                                     </span>
+                                                @else
+                                                    <p class="text-xs text-gray-500 mt-1">
+                                                        1 Karton = {{ $item->isi_per_karton ?? 1 }} {{ $item->satuan_jual ?? '-' }}
+                                                    </p>
+                                                    <p class="text-[10px] text-green-600 font-bold mt-0.5">
+                                                        Sisa Stok: {{ $item->stok_tersedia ?? 0 }} {{ ucfirst($item->satuan_jual ?? 'Karton') }}
+                                                    </p>
                                                 @endif
                                             </div>
                                         </div>
@@ -110,7 +115,7 @@
                                             <form action="{{ route('cart.update', $item->cart_id) }}" method="POST" class="inline flex items-center">
                                                 @csrf @method('PUT')
                                                 <input type="hidden" name="action" value="set">
-                                                <input type="number" name="jumlah" value="{{ $item->jumlah }}" min="1"
+                                                <input type="number" name="jumlah" value="{{ $item->jumlah }}" min="1" max="{{ $item->stok_tersedia ?? 9999 }}"
                                                        class="w-16 h-8 text-center border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 mx-1 p-1 text-sm font-semibold [-moz-appearance:_textfield] [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none"
                                                        onchange="this.form.submit()">
                                             </form>

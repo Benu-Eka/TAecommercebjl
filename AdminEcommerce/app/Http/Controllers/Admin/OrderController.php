@@ -11,8 +11,8 @@ class OrderController extends Controller
     public function index(Request $request)
     {
         $page = $request->query('page', 1);
-        $apiUrl = env('GUDANG_API_URL');
-        $apiKey = env('GUDANG_API_KEY');
+        $apiUrl = config('gudang.api_url');
+        $apiKey = config('gudang.api_key');
 
         $suratJalan = [];
         $meta = null;
@@ -40,8 +40,8 @@ class OrderController extends Controller
 
     public function show($orderId)
     {
-        $apiUrl = env('GUDANG_API_URL');
-        $apiKey = env('GUDANG_API_KEY');
+        $apiUrl = config('gudang.api_url');
+        $apiKey = config('gudang.api_key');
 
         try {
             $response = Http::withOptions([

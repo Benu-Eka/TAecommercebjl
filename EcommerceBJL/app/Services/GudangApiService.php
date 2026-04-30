@@ -20,14 +20,13 @@ class GudangApiService
     public function getProducts(): Collection
     {
         return Cache::remember('gudang_katalog', 300, function () {
-            $apiUrl = env('GUDANG_API_URL', 'https://gt01rwrdd1dy.shares.zrok.io/api/v1') . '/barang';
-            $apiKey = env('GUDANG_API_KEY', '123456789_berkahjayalumintu');
+            $apiUrl = config('gudang.api_url') . '/barang';
+            $apiKey = config('gudang.api_key');
 
             try {
                 $response = Http::withHeaders([
-                    'Accept'                    => 'application/json',
-                    'X-API-KEY'                 => $apiKey,
-                    'ngrok-skip-browser-warning'=> 'true',
+                    'Accept'  => 'application/json',
+                    'X-API-KEY' => $apiKey,
                 ])->withOptions([
                     'verify'  => false,
                     'timeout' => 5, // Kurangi timeout agar jika offline, aplikasi langsung merender Maintenance Error, bukan stuck.
@@ -76,14 +75,13 @@ class GudangApiService
     public function getStock(): Collection
     {
         return Cache::remember('gudang_stok', 60, function () {
-            $apiUrl = env('GUDANG_API_URL', 'https://gt01rwrdd1dy.shares.zrok.io/api/v1') . '/stok';
-            $apiKey = env('GUDANG_API_KEY', '123456789_berkahjayalumintu');
+            $apiUrl = config('gudang.api_url') . '/stok';
+            $apiKey = config('gudang.api_key');
 
             try {
                 $response = Http::withHeaders([
-                    'Accept'                    => 'application/json',
-                    'X-API-KEY'                 => $apiKey,
-                    'ngrok-skip-browser-warning'=> 'true',
+                    'Accept'  => 'application/json',
+                    'X-API-KEY' => $apiKey,
                 ])->withOptions([
                     'verify'  => false,
                     'timeout' => 5,

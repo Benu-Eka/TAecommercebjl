@@ -7,17 +7,6 @@
     <x-navbar />
     
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-16">
-        
-        <!-- {{-- Tombol Kembali Konsisten --}}
-        <div class="mb-6">
-            <a href="{{ url('/') }}" 
-               class="inline-flex items-center text-gray-500 hover:text-red-700 font-medium transition-colors duration-200 text-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                </svg>
-                Kembali ke Beranda
-            </a>
-        </div> -->
 
         <div class="flex flex-col lg:flex-row gap-8">
             
@@ -87,8 +76,9 @@
                                 :discount="$product->diskon ? $product->diskon . '%' : null"
                                 :image="$product->foto_produk"
                                 :productLink="route('product.detail', $product->kode_barang)"
-                                :stock="$product->total_karton"
+                                :stock="(strtolower($product->satuan_jual ?? 'pcs') === 'karton' || strtolower($product->satuan_jual ?? 'pcs') === 'dus') ? $product->total_karton : ($product->total_stok_pcs ?? 0)"
                                 :stokStatus="$product->stok_status"
+                                :satuanJual="$product->satuan_jual ?? 'Karton'"
                             />
                         </div>
                     @empty

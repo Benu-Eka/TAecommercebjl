@@ -39,7 +39,7 @@
 
     {{-- Footer Info --}}
     <div class="mt-8 text-center text-xs text-gray-400 font-medium">
-        Terjadi Masalah Jaringan Lokal API Zrok/Ngrok.<br>
+        Terjadi masalah koneksi ke Server API Gudang.<br>
         Tim Teknisi Berkah Jaya Lumintu.
     </div>
 </div>

@@ -12,46 +12,40 @@ class ProductController extends Controller
 {
     public function index()
     {
+        $products = collect([]);
         $apiUrl = config('gudang.api_url') . '/barang';
         $apiKey = config('gudang.api_key');
 
-        $products = [];
         try {
             $response = Http::withHeaders([
-                'Accept'                    => 'application/json',
-                'X-API-KEY'                 => $apiKey,
-                'ngrok-skip-browser-warning'=> 'true',
+                'Accept'                     => 'application/json',
+                'X-API-KEY'                  => $apiKey,
             ])->withOptions([
                 'verify'  => false,
-                'timeout' => 30,
-                'curl'    => [
-                    CURLOPT_SSL_VERIFYPEER => false,
-                    CURLOPT_SSL_VERIFYHOST => false,
-                    CURLOPT_SSLVERSION     => CURL_SSLVERSION_TLSv1_2,
-                ],
+                'timeout' => 15,
             ])->get($apiUrl);
 
             if ($response->successful()) {
                 $json = $response->json();
                 if (isset($json['success']) && $json['success'] && isset($json['data'])) {
                     $hiddenCodes = HiddenProduct::pluck('kode_barang')->toArray();
-                    
-                    $products = collect($json['data'])->map(function($item) use ($hiddenCodes) {
+
+                    $products = collect($json['data'])->map(function ($item) use ($hiddenCodes) {
                         return (object) [
                             'kode_barang'       => $item['kode_barang'],
                             'nama_barang'       => $item['nama_barang'],
                             'satuan_jual'       => $item['satuan_jual'] ?? 'pcs',
-                            'tipe_harga_barang' => $item['kategori'] ?? '', // Menggunakan kategori atau tipe yang ada
+                            'kategori'          => $item['kategori'] ?? '',
+                            'tipe_harga_barang' => $item['kategori'] ?? '',
                             'foto_produk'       => $item['foto_produk'] ?? null,
                             'harga_jual'        => $item['harga_jual'] ?? 0,
                             'stok'              => $item['total_stok_pcs'] ?? 0,
-                            // Jika ada di table hidden_products, is_visible = false
                             'is_visible'        => !in_array($item['kode_barang'], $hiddenCodes),
                         ];
                     });
                 }
             } else {
-                Log::error('API Gudang failed: HTTP ' . $response->status());
+                Log::error('API Gudang gagal: HTTP ' . $response->status() . ' - ' . $response->body());
             }
         } catch (\Exception $e) {
             Log::error('API Gudang exception: ' . $e->getMessage());

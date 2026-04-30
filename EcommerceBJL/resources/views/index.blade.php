@@ -135,8 +135,8 @@
                         <a href="{{ route('product', ['kategori' => [$kategori->id]]) }}"
                             class="flex flex-col items-center p-3 bg-white rounded-lg border border-gray-100 hover:shadow-md hover:-translate-y-1 transition duration-200">
                             <!-- ICON -->
-                            <div class="w-12 h-12 flex items-center justify-center rounded-full mb-2 text-xl bg-red-50 text-red-600">
-                                <i class="fa-solid fa-layer-group text-lg"></i>
+                            <div class="w-12 h-12 flex items-center justify-center rounded-full mb-2 bg-red-50 p-2 overflow-hidden">
+                                <img src="{{ asset('images/static/Logo_fanjaya_1.png') }}" alt="Logo Fanjaya" class="w-full h-full object-contain">
                             </div>
 
                             <!-- TEXT -->
@@ -198,8 +198,9 @@
                             ? 'Diskon ' . $product->diskon . '%'
                             : null" :image="$product->foto_produk"
                                     :productLink="route('product.detail', $product->kode_barang)" :totalTerjual="null" 
-                                    :stock="$product->total_karton"
-                                    :stokStatus="$product->stok_status" />
+                                    :stock="(strtolower($product->satuan_jual ?? 'pcs') === 'karton' || strtolower($product->satuan_jual ?? 'pcs') === 'dus') ? $product->total_karton : ($product->total_stok_pcs ?? 0)"
+                                    :stokStatus="$product->stok_status"
+                                    :satuanJual="$product->satuan_jual ?? 'Karton'" />
 
                             </div>
                         @endforeach
@@ -278,8 +279,9 @@
                         : null" :image="$product->foto_produk"
                                     :productLink="route('product.detail', $product->kode_barang)"
                                     :totalTerjual="$product->total_terjual" 
-                                    :stock="$product->total_karton"
-                                    :stokStatus="$product->stok_status" />
+                                    :stock="(strtolower($product->satuan_jual ?? 'pcs') === 'karton' || strtolower($product->satuan_jual ?? 'pcs') === 'dus') ? $product->total_karton : ($product->total_stok_pcs ?? 0)"
+                                    :stokStatus="$product->stok_status"
+                                    :satuanJual="$product->satuan_jual ?? 'Karton'" />
 
                             </div>
                     @empty

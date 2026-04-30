@@ -6,14 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Barang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 class DashboardController extends Controller
 {
     public function index(Request $request)
     {
         // ========== API CONFIG ==========
-        $apiUrl = env('GUDANG_API_URL');
-        $apiKey = env('GUDANG_API_KEY');
+        $apiUrl = config('gudang.api_url');
+        $apiKey = config('gudang.api_key');
 
         // ========== PRODUK (Fetch from API) ==========
         $totalProduk = 0;
@@ -109,6 +110,28 @@ class DashboardController extends Controller
             ->orderByDesc('total_sold')
             ->limit(4)
             ->get();
+
+        // Cocokkan foto dengan data live dari API Gudang
+        try {
+            $apiResponse = Http::withHeaders([
+                'Accept'                     => 'application/json',
+                'X-API-KEY'                  => $apiKey,
+            ])->withOptions(['verify' => false, 'timeout' => 10])->get($apiUrl . '/barang');
+
+            if ($apiResponse->successful()) {
+                $apiData = $apiResponse->json('data', []);
+                $fotoMap = collect($apiData)->pluck('foto_produk', 'kode_barang');
+
+                $topProducts->transform(function ($item) use ($fotoMap) {
+                    if (isset($fotoMap[$item->kode_barang]) && $fotoMap[$item->kode_barang]) {
+                        $item->foto_produk = $fotoMap[$item->kode_barang];
+                    }
+                    return $item;
+                });
+            }
+        } catch (\Exception $e) {
+            // Jika API gagal, tetap gunakan foto snapshot lama
+        }
 
         return view('admin.dashboard', compact(
             'totalProduk',

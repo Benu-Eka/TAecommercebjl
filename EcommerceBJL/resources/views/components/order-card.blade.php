@@ -4,11 +4,14 @@
         <div class="w-20 h-20 sm:w-24 sm:h-24 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
             @php
                 $firstItem = $order->items->first();
-                $foto = $firstItem->foto_snapshot ?? 'images/no-image.png';
-                // Handle absolute URL from API or relative path
-                $image = (str_starts_with($foto, 'http')) 
-                    ? ((str_contains($foto, 'ngrok-free.app') || str_contains($foto, 'zrok.io')) ? route('image.proxy', ['url' => $foto]) : $foto)
-                    : asset('images/foto_produk/' . basename($foto));
+                $foto = $firstItem->foto_snapshot ?? null;
+                $gudangBase = preg_replace('#/api/v\d+$#', '', config('gudang.api_url', ''));
+                if ($foto && str_starts_with($foto, 'http')) {
+                    $path = parse_url($foto, PHP_URL_PATH);
+                    $image = rtrim($gudangBase, '/') . $path;
+                } else {
+                    $image = 'https://via.placeholder.com/80x80?text=Produk';
+                }
             @endphp
             <img src="{{$image }}" alt="Gambar Produk" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://via.placeholder.com/80x80?text=Produk';">
         </div>
@@ -69,7 +72,7 @@
                             Lakukan Pembayaran
                         </button>
                         <form action="{{ route('orders.cancel', $order->order_id) }}" method="POST"
-                              onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pesanan ini?')">
+                              onsubmit="event.preventDefault(); Swal.fire({ title: 'Batalkan Pesanan?', text: 'Apakah Anda yakin ingin membatalkan pesanan ini?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#9ca3af', confirmButtonText: 'Ya, Batalkan!', cancelButtonText: 'Kembali' }).then((result) => { if (result.isConfirmed) { this.submit(); } });">
                             @csrf
                             <button type="submit" class="w-full sm:w-auto bg-red-500 hover:bg-red-600 text-white text-sm font-medium px-5 py-2 rounded-lg transition shadow-md">
                                 Batalkan
@@ -82,7 +85,7 @@
                             </span>
                         @else
                             <form action="{{ route('orders.cancel', $order->order_id) }}" method="POST"
-                                  onsubmit="return confirm('Ajukan pembatalan pesanan ini ke admin? Dana akan dikembalikan ke saldo setelah disetujui.')">
+                                  onsubmit="event.preventDefault(); Swal.fire({ title: 'Ajukan Pembatalan?', text: 'Ajukan pembatalan pesanan ini ke admin? Dana akan dikembalikan ke saldo setelah disetujui.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#9ca3af', confirmButtonText: 'Ya, Ajukan!', cancelButtonText: 'Batal' }).then((result) => { if (result.isConfirmed) { this.submit(); } });">
                                 @csrf
                                 <button type="submit" class="w-full sm:w-auto bg-red-500 hover:bg-red-600 text-white text-sm font-medium px-5 py-2 rounded-lg transition shadow-md">
                                     Ajukan Batal & Refund

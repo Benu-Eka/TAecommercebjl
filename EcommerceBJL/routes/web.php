@@ -61,27 +61,6 @@ Route::view('/favorit', 'products.favorit')->name('favorit');
 Route::post('/midtrans/callback', [OrderController::class, 'callback'])
     ->name('midtrans.callback');
 
-/*
-|--------------------------------------------------------------------------
-| IMAGE PROXY (BYPASS NGROK WARNING)
-|--------------------------------------------------------------------------
-*/
-Route::get('/image-proxy', function (Illuminate\Http\Request $request) {
-    if (!$request->url) return abort(404);
-    try {
-        $response = Illuminate\Support\Facades\Http::withHeaders([
-            'ngrok-skip-browser-warning' => 'true'
-        ])->get($request->url);
-        
-        if ($response->successful()) {
-            return response($response->body())
-                ->header('Content-Type', $response->header('Content-Type') ?? 'image/jpeg');
-        }
-    } catch (\Exception $e) {}
-    
-    // Return a default image or 404
-    return redirect('https://placehold.co/400x400?text=No+Image');
-})->name('image.proxy');
 
 /*
 |--------------------------------------------------------------------------
@@ -119,8 +98,10 @@ Route::middleware('auth:pelanggan')->group(function () {
     */
     Route::get('/pesanan', [OrderController::class, 'pesanan'])->name('orders.pesanan');
     Route::get('/pesanan/{order_id}', [OrderController::class, 'show'])->name('orders.show');
+    Route::get('/pesanan/polling-status', [OrderController::class, 'pollingStatus'])->name('orders.polling');
     Route::post('/pesanan/{order_id}/confirm', [OrderController::class, 'confirmReceived'])->name('orders.confirmReceived');
     Route::post('/pesanan/{order_id}/cancel', [OrderController::class, 'cancelOrder'])->name('orders.cancel');
+    Route::post('/pesanan/{order_id}/return', [OrderController::class, 'requestReturn'])->name('orders.requestReturn');
     Route::get('/orders/riwayat', [OrderController::class, 'riwayat'])->name('orders.riwayat');
     Route::get('/saldo', [OrderController::class, 'saldoPage'])->name('orders.saldo');
 
@@ -143,5 +124,10 @@ Route::middleware('auth:pelanggan')->group(function () {
     */
 
 });
+
+// ======================================
+// WEBHOOK DARI SISTEM GUDANG
+// ======================================
+Route::post('/webhook/gudang-update', [\App\Http\Controllers\OrderController::class, 'handleGudangWebhook'])->name('webhook.gudang');
 
 require __DIR__ . '/auth.php';
