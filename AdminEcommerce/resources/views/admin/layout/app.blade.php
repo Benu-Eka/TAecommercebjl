@@ -21,7 +21,14 @@
 </head>
 <body class="bg-neutral-100" x-data="{ sidebarOpen: false }">
 
-    <div class="flex h-screen">
+    <div class="flex h-screen overflow-hidden">
+
+        {{-- Mobile Overlay --}}
+        <div x-show="sidebarOpen" 
+             x-transition.opacity 
+             class="fixed inset-0 bg-black/50 z-50 md:hidden" 
+             @click="sidebarOpen = false">
+        </div>
 
         {{-- 2. Sidebar Component --}}
         @include('admin.sidebar')

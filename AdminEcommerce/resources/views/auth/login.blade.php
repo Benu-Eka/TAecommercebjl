@@ -73,7 +73,7 @@
 
                 <div class="mt-6 pt-4 border-t border-gray-100">
                     <p class="text-center text-xs text-gray-500">
-                        Belum terdaftar? <a href="{{ route('register') }}" class="text-red-600 font-semibold hover:underline">Buat akun admin</a>
+                        Pastikan Anda memiliki otorisasi untuk mengakses sistem ini.
                     </p>
                 </div>
             </div>

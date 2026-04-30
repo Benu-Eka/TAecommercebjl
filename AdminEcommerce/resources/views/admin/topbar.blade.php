@@ -1,8 +1,12 @@
 <header id="main-navbar" class="py-3 px-6 lg:px-10 bg-gradient-to-r from-red-900 via-red-800 to-red-950 shadow-2xl sticky top-0 z-50 rounded-b-[2rem]">
     <div class="flex justify-between items-center w-full max-w-7xl mx-auto">
 
-        {{-- Page Title --}}
+        {{-- Page Title & Hamburger Menu --}}
         <div class="flex items-center space-x-3">
+            {{-- Hamburger Button (Mobile Only) --}}
+            <button @click="sidebarOpen = !sidebarOpen" class="md:hidden text-white hover:text-red-200 focus:outline-none p-1">
+                <i class="fa-solid fa-bars text-2xl"></i>
+            </button>
             <div class="h-8 w-1 bg-red-400 rounded-full hidden md:block"></div>
             <h1 class="text-xl md:text-2xl font-extrabold text-white tracking-tight uppercase">
                 @yield('page-title', 'Dashboard')

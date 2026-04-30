@@ -28,10 +28,9 @@
 @endphp
 
 <div
-    class="bg-gradient-to-b from-red-900 to-red-950 text-white w-68 space-y-6 py-7 px-4 fixed inset-y-0 left-0 z-40 h-screen 
+    class="bg-gradient-to-b from-red-900 to-red-950 text-white w-68 space-y-6 py-7 px-4 fixed inset-y-0 left-0 z-[60] h-screen 
            transform transition duration-300 ease-in-out md:relative md:translate-x-0 overflow-y-scroll"
     :class="{'translate-x-0': sidebarOpen, '-translate-x-full': !sidebarOpen}"
-    @click.away="sidebarOpen = false"
     {{-- Initial state ditentukan oleh apakah ada sub-menu yang aktif --}}
     x-data="{ 
         dataMasterOpen: {{ $dataMasterActive ? 'true' : 'false' }}, 
