@@ -51,7 +51,7 @@
                                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"></path></svg>
                             </span>
                             <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus
-                                   placeholder="Username / Email"
+                                   placeholder="Email"
                                    class="w-full bg-white border-none rounded-full py-2 pl-12 pr-4 shadow-sm focus:ring-4 focus:ring-red-200 transition-all placeholder-gray-400 text-gray-700">
                         </div>
 

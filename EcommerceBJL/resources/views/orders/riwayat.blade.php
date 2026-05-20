@@ -104,8 +104,8 @@
             <div class="space-y-4">
                 @forelse ($orders as $order)
                     @php
-                        $firstItem = $order->items->first();
-                        $foto = $firstItem->foto_snapshot ?? null;
+                        $firstItem = $order->items ? $order->items->first() : null;
+                        $foto = $firstItem ? ($firstItem->foto_snapshot ?? null) : null;
                         $gudangBase = preg_replace('#/api/v\d+$#', '', config('gudang.api_url', ''));
                         $image = ($foto && str_starts_with($foto, 'http')) ? rtrim($gudangBase, '/') . parse_url($foto, PHP_URL_PATH) : 'https://via.placeholder.com/80x80?text=Produk';
                     @endphp

@@ -32,14 +32,21 @@
 
                     {{-- ALAMAT PENGIRIMAN --}}
                     <div class="bg-white rounded-[2rem] shadow-sm border border-gray-100 p-8">
-                        <div class="flex items-center gap-3 mb-6">
-                            <div class="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
-                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                </svg>
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    </svg>
+                                </div>
+                                <h2 class="text-xl font-bold text-gray-800">Alamat Pengiriman</h2>
                             </div>
-                            <h2 class="text-xl font-bold text-gray-800">Alamat Pengiriman</h2>
+                            
+                            <label class="flex items-center gap-2 cursor-pointer group">
+                                <input type="checkbox" id="use-profile-data" class="w-4 h-4 text-red-600 rounded focus:ring-red-500 border-gray-300">
+                                <span class="text-sm font-medium text-gray-600 group-hover:text-red-600 transition-colors">Gunakan data profil</span>
+                            </label>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -60,7 +67,7 @@
                             </div>
                             <div>
                                 <label class="text-xs font-bold text-gray-400 uppercase tracking-wider ml-1">Nomor Telepon</label>
-                                <input type="text" name="telepon" placeholder="0812xxxx" required
+                                <input type="text" name="telepon" placeholder="0812xxxx" required oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                                     class="w-full mt-1 bg-gray-50 border-none rounded-2xl p-4 text-sm focus:ring-4 focus:ring-red-50 transition-all outline-none">
                             </div>
                         </div>
@@ -168,6 +175,29 @@
 
 {{-- Scripts tetap sama seperti fungsionalitas Anda --}}
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const useProfileCheckbox = document.getElementById('use-profile-data');
+    const namaInput = document.querySelector('input[name="nama_penerima"]');
+    const alamatInput = document.querySelector('textarea[name="alamat"]');
+    const teleponInput = document.querySelector('input[name="telepon"]');
+
+    if (useProfileCheckbox) {
+        useProfileCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                namaInput.value = {!! json_encode($pelanggan->nama_pelanggan ?? '') !!};
+                alamatInput.value = {!! json_encode($pelanggan->alamat ?? '') !!};
+                teleponInput.value = {!! json_encode($pelanggan->PIC ?? '') !!};
+            } else {
+                namaInput.value = '';
+                alamatInput.value = '';
+                teleponInput.value = '';
+            }
+        });
+    }
+});
+</script>
 
 
 @if (session('success'))

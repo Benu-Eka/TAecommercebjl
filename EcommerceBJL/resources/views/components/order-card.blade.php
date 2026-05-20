@@ -3,8 +3,8 @@
         {{-- Gambar produk --}}
         <div class="w-20 h-20 sm:w-24 sm:h-24 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
             @php
-                $firstItem = $order->items->first();
-                $foto = $firstItem->foto_snapshot ?? null;
+                $firstItem = $order->items ? $order->items->first() : null;
+                $foto = $firstItem ? ($firstItem->foto_snapshot ?? null) : null;
                 $gudangBase = preg_replace('#/api/v\d+$#', '', config('gudang.api_url', ''));
                 if ($foto && str_starts_with($foto, 'http')) {
                     $path = parse_url($foto, PHP_URL_PATH);

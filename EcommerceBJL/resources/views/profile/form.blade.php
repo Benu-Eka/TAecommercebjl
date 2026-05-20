@@ -80,12 +80,12 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div class="space-y-2">
                                     <label class="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Nomor NPWP</label>
-                                    <input type="text" name="NPWP" value="{{ old('NPWP', $pelanggan->NPWP ?? '') }}"
+                                    <input type="text" name="NPWP" value="{{ old('NPWP', $pelanggan->NPWP ?? '') }}" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                                            class="w-full bg-gray-50 border-none rounded-2xl py-3 px-5 focus:ring-4 focus:ring-red-100 transition-all text-gray-700 font-medium">
                                 </div>
                                 <div class="space-y-2">
-                                    <label class="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Nama Kontak / PIC</label>
-                                    <input type="text" name="PIC" value="{{ old('PIC', $pelanggan->PIC ?? '') }}"
+                                    <label class="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Nomor Telepon</label>
+                                    <input type="text" name="PIC" value="{{ old('PIC', $pelanggan->PIC ?? '') }}" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                                            class="w-full bg-gray-50 border-none rounded-2xl py-3 px-5 focus:ring-4 focus:ring-red-100 transition-all text-gray-700 font-medium">
                                 </div>
                             </div>
@@ -96,9 +96,11 @@
                                     <select name="kategori_pelanggan_id" class="w-full bg-gray-50 border-none rounded-2xl py-3 px-5 focus:ring-4 focus:ring-red-100 transition-all text-gray-700 font-medium appearance-none">
                                         <option value="">Pilih kategori...</option>
                                         @foreach ($kategori as $k)
-                                            <option value="{{ $k->kategori_pelanggan_id }}" {{ old('kategori_pelanggan_id', $pelanggan->kategori_pelanggan_id ?? '') == $k->kategori_pelanggan_id ? 'selected' : '' }}>
-                                                {{ $k->kategori_pelanggan }}
-                                            </option>
+                                            @if(strtolower($k->kategori_pelanggan) !== 'distributor')
+                                                <option value="{{ $k->kategori_pelanggan_id }}" {{ old('kategori_pelanggan_id', $pelanggan->kategori_pelanggan_id ?? '') == $k->kategori_pelanggan_id ? 'selected' : '' }}>
+                                                    {{ $k->kategori_pelanggan }}
+                                                </option>
+                                            @endif
                                         @endforeach
                                     </select>
                                     <div class="absolute inset-y-0 right-4 flex items-center pointer-events-none text-gray-400">

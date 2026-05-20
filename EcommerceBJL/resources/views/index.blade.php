@@ -71,7 +71,7 @@
                                 <p class="text-emerald-50 text-sm md:text-base font-medium mb-8 max-w-sm leading-relaxed ml-auto drop-shadow-md">
                                     Bingung memilih produk? Tim Customer Service kami siap melayani dan memberikan panduan menyeluruh.
                                 </p>
-                                <a href="/product" class="w-max px-8 py-3.5 bg-emerald-500 text-white font-extrabold rounded-full hover:bg-emerald-400 transition-all shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:-translate-y-1 flex items-center gap-2">
+                                <a href="{{ route('chat.index') }}" class="w-max px-8 py-3.5 bg-emerald-500 text-white font-extrabold rounded-full hover:bg-emerald-400 transition-all shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:-translate-y-1 flex items-center gap-2">
                                     Hubungi Kami 
                                 </a>
                             </div>
@@ -86,7 +86,7 @@
                 {{-- Side Mini Banners --}}
                 <div class="lg:col-span-4 flex flex-col gap-5">
                     <!-- Mini Banner 1 -->
-                    <a href="/product" class="group relative flex-1 bg-gradient-to-br from-amber-50 to-orange-50 rounded-[2rem] overflow-hidden shadow border border-orange-100 shrink-0 transition-all hover:shadow-xl hover:-translate-y-1 flex items-center p-6 h-[190px]">
+                    <a href="{{ route('product', ['kategori' => [crc32('Makanan')]]) }}" class="group relative flex-1 bg-gradient-to-br from-amber-50 to-orange-50 rounded-[2rem] overflow-hidden shadow border border-orange-100 shrink-0 transition-all hover:shadow-xl hover:-translate-y-1 flex items-center p-6 h-[190px]">
                         <div class="absolute -right-6 -bottom-6 w-40 h-40 bg-orange-200 rounded-full opacity-30 group-hover:scale-[1.6] transition-transform duration-700 ease-out z-0"></div>
                         <div class="relative z-10 w-2/3 pr-2">
                             <span class="text-[10px] font-black text-orange-600 tracking-widest uppercase mb-1.5 block drop-shadow-sm">Hemat Banyak</span>
@@ -100,7 +100,7 @@
                     </a>
 
                     <!-- Mini Banner 2 -->
-                    <a href="/product" class="group relative flex-1 bg-gradient-to-br from-sky-50 to-blue-50 rounded-[2rem] overflow-hidden shadow border border-blue-100 shrink-0 transition-all hover:shadow-xl hover:-translate-y-1 flex items-center p-6 h-[190px]">
+                    <a href="{{ route('product', ['kategori' => [crc32('Bumbu')]]) }}" class="group relative flex-1 bg-gradient-to-br from-sky-50 to-blue-50 rounded-[2rem] overflow-hidden shadow border border-blue-100 shrink-0 transition-all hover:shadow-xl hover:-translate-y-1 flex items-center p-6 h-[190px]">
                         <div class="absolute -left-6 -top-6 w-40 h-40 bg-blue-200 rounded-full opacity-30 group-hover:scale-[1.6] transition-transform duration-700 ease-out z-0"></div>
                         <div class="relative z-10 w-2/3 pr-2 order-last ml-auto text-right">
                             <span class="text-[10px] font-black text-blue-600 tracking-widest uppercase mb-1.5 block drop-shadow-sm">Penawaran Spesial</span>

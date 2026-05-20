@@ -83,13 +83,13 @@
                         {{-- Baris 3: NPWP & PIC --}}
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div class="relative group">
-                                <input id="NPWP" name="NPWP" type="text" value="{{ old('NPWP') }}" 
+                                <input id="NPWP" name="NPWP" type="text" value="{{ old('NPWP') }}" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                                        placeholder="Nomor NPWP (Opsional)"
                                        class="w-full bg-white border-none rounded-full py-2 px-5 shadow-sm focus:ring-4 focus:ring-red-200 transition-all placeholder-gray-400 text-gray-700 text-sm">
                             </div>
                             <div class="relative group">
                                 <input id="PIC" name="PIC" type="text" value="{{ old('PIC') }}" required 
-                                       placeholder="Nomor Kontak / PIC"
+                                       placeholder="Nomor Telepon" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                                        class="w-full bg-white border-none rounded-full py-2 px-5 shadow-sm focus:ring-4 focus:ring-red-200 transition-all placeholder-gray-400 text-gray-700 text-sm">
                             </div>
                         </div>
@@ -100,7 +100,9 @@
                                     class="w-full bg-white border-none rounded-full py-2 px-5 shadow-sm focus:ring-4 focus:ring-red-200 transition-all text-gray-700 text-sm appearance-none">
                                 <option value="" class="text-gray-400">-- Pilih Kategori Pelanggan --</option>
                                 @foreach($kategoriPelanggan as $k)
-                                    <option value="{{ $k->kategori_pelanggan_id }}" {{ old('kategori_pelanggan_id') == $k->kategori_pelanggan_id ? 'selected' : '' }}>{{ $k->kategori_pelanggan }}</option>
+                                    @if(strtolower($k->kategori_pelanggan) !== 'distributor')
+                                        <option value="{{ $k->kategori_pelanggan_id }}" {{ old('kategori_pelanggan_id') == $k->kategori_pelanggan_id ? 'selected' : '' }}>{{ $k->kategori_pelanggan }}</option>
+                                    @endif
                                 @endforeach
                             </select>
                             <div class="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-red-500">

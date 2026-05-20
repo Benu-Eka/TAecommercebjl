@@ -15,7 +15,7 @@
             {{-- KOLOM 1: Logo & Deskripsi --}}
             <div class="col-span-2 lg:col-span-2 space-y-4">
                 <div class="flex items-center space-x-2">
-                    {{-- Logo: Diinvert agar putih --}}
+                    {{-- logo footer fanjaya--}}
                     <img src="{{ asset('images/static/Logo_fanjaya_1.png') }}" alt="Fanjaya Mulia Abadi" class="h-12 mb-1"> <br>
                 </div>
                 <p class="text-gray-400 text-sm max-w-sm">

@@ -6,8 +6,8 @@
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
                     <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
-                    </a>
+<x-application-logo class="block h-12 w-12 ml-4 mt-2 fill-current text-blue-600" />
+                </a>
                 </div>
 
                 <!-- Navigation Links -->
