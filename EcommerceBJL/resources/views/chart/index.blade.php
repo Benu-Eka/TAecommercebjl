@@ -59,7 +59,9 @@
                                     $harga = $item->harga_snapshot ?? 0;
                                     $nama = $item->nama_barang_snapshot ?? 'Produk tidak tersedia';
                                     $foto = $item->foto_snapshot ?? 'images/no-image.png';
-                                    $itemTotal = $harga * $item->jumlah;
+                                    $hargaEfektif = $item->harga_efektif ?? $harga;
+                                    $diskonEligible = $item->diskon_eligible ?? false;
+                                    $itemTotal = $hargaEfektif * $item->jumlah;
                                 @endphp
 
                                 <tr class="cart-row">
@@ -67,7 +69,8 @@
                                         <input type="checkbox"
                                                class="cart-check"
                                                checked
-                                               data-total="{{ $itemTotal }}"
+                                               data-harga-normal="{{ $harga * $item->jumlah }}"
+                                               data-diskon="{{ ($harga - $hargaEfektif) * $item->jumlah }}"
                                                data-name="{{ $nama }}"
                                                data-qty="{{ $item->jumlah }}">
                                     </td>
@@ -102,7 +105,16 @@
                                     </td>
 
                                     <td class="py-6 px-4 text-sm text-gray-600">
-                                        Rp {{ number_format($harga, 0, ',', '.') }}
+                                        @if($diskonEligible && $diskonPersen > 0)
+                                            <span class="line-through text-gray-400 text-xs">Rp {{ number_format($harga, 0, ',', '.') }}</span><br>
+                                            <span class="text-green-600 font-bold">Rp {{ number_format($hargaEfektif, 0, ',', '.') }}</span>
+                                            <span class="ml-1 text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-bold">-{{ (int)$diskonPersen }}%</span>
+                                        @else
+                                            Rp {{ number_format($harga, 0, ',', '.') }}
+                                            @if($diskonPersen > 0)
+                                                <br><span class="text-[10px] text-orange-500">Min. 1 Karton ({{ $item->isi_per_karton }} {{ $item->satuan_jual }})</span>
+                                            @endif
+                                        @endif
                                     </td>
 
                                     <td class="py-6 px-4 text-center">
@@ -204,29 +216,51 @@ document.addEventListener('DOMContentLoaded', () => {
     const subtotalElem = document.getElementById('subtotal');
     const discountElem = document.getElementById('discount');
     const totalElem = document.getElementById('totalBayar');
+    const checkAll = document.getElementById('checkAll');
 
     const HANDLING = 5000;
-    const DISCOUNT = {{ $diskonPersen }} / 100; // Diskon dinamis dari kategori pelanggan
 
     function formatRupiah(n) {
         return 'Rp ' + Math.floor(n).toLocaleString('id-ID');
     }
 
     function updateTotal() {
-        let subtotal = 0;
+        let subtotalNormal = 0;
+        let totalDiskon = 0;
+
         checkboxes.forEach(cb => {
-            if (cb.checked) subtotal += parseInt(cb.dataset.total);
+            if (cb.checked) {
+                subtotalNormal += parseInt(cb.dataset.hargaNormal || 0);
+                totalDiskon += parseInt(cb.dataset.diskon || 0);
+            }
         });
 
-        const discount = subtotal * DISCOUNT;
-        const total = subtotal > 0 ? subtotal - discount + HANDLING : 0;
+        const total = subtotalNormal > 0 ? (subtotalNormal - totalDiskon + HANDLING) : 0;
 
-        subtotalElem.textContent = formatRupiah(subtotal);
-        discountElem.textContent = '- ' + formatRupiah(discount);
+        subtotalElem.textContent = formatRupiah(subtotalNormal);
+        discountElem.textContent = '- ' + formatRupiah(totalDiskon);
         totalElem.textContent = formatRupiah(total);
     }
 
-    checkboxes.forEach(cb => cb.addEventListener('change', updateTotal));
+    if (checkAll) {
+        checkAll.addEventListener('change', () => {
+            checkboxes.forEach(cb => {
+                cb.checked = checkAll.checked;
+            });
+            updateTotal();
+        });
+    }
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', () => {
+            if (checkAll) {
+                const allChecked = Array.from(checkboxes).every(c => c.checked);
+                checkAll.checked = allChecked;
+            }
+            updateTotal();
+        });
+    });
+
     updateTotal();
 });
 </script>

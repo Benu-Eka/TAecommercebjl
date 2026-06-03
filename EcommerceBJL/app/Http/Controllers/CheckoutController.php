@@ -28,16 +28,31 @@ class CheckoutController extends Controller
         // Menggunakan cartItems yang sudah ada snapshot harganya
         $cartItems = $pelanggan->cartItems;
 
-        $subtotal = $cartItems->sum(function ($item) {
-            return ($item->harga_snapshot ?? 0) * $item->jumlah;
-        });
+        $subtotal = 0;
+        $diskon = 0;
 
-        // Diskon dinamis berdasarkan kategori pelanggan
         $kategoriNama = $pelanggan->kategoriPelanggan->kategori_pelanggan ?? '-';
         $diskonPersen = (float) ($pelanggan->kategoriPelanggan->jumlah_diskon ?? 0);
 
+        $allProducts = app(\App\Services\GudangApiService::class)->getProducts();
+
+        foreach ($cartItems as $item) {
+            $apiProduct = $allProducts->firstWhere('kode_barang', $item->kode_barang);
+            $isiKarton  = max(1, (int) ($apiProduct->jml_barang_per_karton ?? 1));
+            $satuanJual = strtolower($apiProduct->satuan_jual ?? 'pcs');
+
+            $harga = $item->harga_snapshot ?? 0;
+            $subtotal += $harga * $item->jumlah;
+
+            $isKarton = ($satuanJual === 'karton' || $satuanJual === 'dus');
+            $eligible = $isKarton ? ($item->jumlah >= 1) : ($item->jumlah >= $isiKarton);
+
+            if ($eligible) {
+                $diskon += ($harga * ($diskonPersen / 100)) * $item->jumlah;
+            }
+        }
+
         $biayaPengiriman = 5000;
-        $diskon = $subtotal * ($diskonPersen / 100);
         
         $totalBeforeTax = $subtotal + $biayaPengiriman - $diskon;
         $ppn = $totalBeforeTax * 0.12;
@@ -73,9 +88,28 @@ public function process(Request $request)
     // Diskon dinamis berdasarkan kategori pelanggan
     $diskonPersen = (float) ($pelanggan->kategoriPelanggan->jumlah_diskon ?? 0);
 
-    $subtotal = $cartItems->sum(fn($i) => $i->barang->harga_jual * $i->jumlah);
+    $allProducts = app(\App\Services\GudangApiService::class)->getProducts();
+
+    $subtotal = 0;
+    $diskon = 0;
+
+    foreach ($cartItems as $item) {
+        $apiProduct = $allProducts->firstWhere('kode_barang', $item->kode_barang);
+        $isiKarton  = max(1, (int) ($apiProduct->jml_barang_per_karton ?? 1));
+        $satuanJual = strtolower($apiProduct->satuan_jual ?? 'pcs');
+
+        $harga = $item->barang->harga_jual ?? 0;
+        $subtotal += $harga * $item->jumlah;
+
+        $isKarton = ($satuanJual === 'karton' || $satuanJual === 'dus');
+        $eligible = $isKarton ? ($item->jumlah >= 1) : ($item->jumlah >= $isiKarton);
+
+        if ($eligible) {
+            $diskon += ($harga * ($diskonPersen / 100)) * $item->jumlah;
+        }
+    }
+
     $biayaPengiriman = 5000;
-    $diskon = $subtotal * ($diskonPersen / 100);
     $totalBayar = $subtotal - $diskon + $biayaPengiriman;
 
     $order = Order::create([

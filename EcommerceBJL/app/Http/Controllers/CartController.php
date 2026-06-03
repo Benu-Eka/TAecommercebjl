@@ -16,12 +16,6 @@ class CartController extends Controller
         // ambil data cart (tidak perlu with 'barang' karena menggunakan snapshot)
         $cartItems = Cart::where('pelanggan_id', $pelangganId)->get();
 
-        // hitung subtotal melalui harga_snapshot
-        $subtotal = $cartItems->sum(function($item) {
-            $harga = $item->harga_snapshot ?? 0;
-            return $harga * ($item->jumlah ?? 0);
-        });
-
         // Ambil diskon berdasarkan kategori pelanggan
         $pelanggan = Auth::guard('pelanggan')->user();
         if ($pelanggan) {
@@ -35,6 +29,9 @@ class CartController extends Controller
 
         $allProducts = app(GudangApiService::class)->getProducts();
         $stokData = app(GudangApiService::class)->getStock();
+
+        $subtotal = 0;
+        $diskonTotal = 0;
 
         foreach ($cartItems as $item) {
             $apiProduct = $allProducts->firstWhere('kode_barang', $item->kode_barang);
@@ -54,9 +51,31 @@ class CartController extends Controller
                 $item->jumlah = max(1, $item->stok_tersedia);
                 $item->save();
             }
+
+            // Tentukan apakah item eligible diskon (jumlah >= 1 karton)
+            $satuanJualItem = strtolower($item->satuan_jual ?? 'pcs');
+            $isiKarton      = max(1, (int) ($item->isi_per_karton ?? 1));
+
+            if ($satuanJualItem === 'karton' || $satuanJualItem === 'dus') {
+                // Satuan jual sudah karton, cukup beli 1
+                $item->diskon_eligible = ($item->jumlah >= 1);
+            } else {
+                // Satuan jual pcs/buah: harus beli >= isi_per_karton
+                $item->diskon_eligible = ($item->jumlah >= $isiKarton);
+            }
+
+            // Harga efektif dengan/tanpa diskon
+            $harga = $item->harga_snapshot ?? 0;
+            $hargaEfektif = $harga;
+            if ($item->diskon_eligible) {
+                $hargaEfektif = $harga * (1 - $diskonPersen / 100);
+                $diskonTotal += ($harga - $hargaEfektif) * $item->jumlah;
+            }
+            $item->harga_efektif = $hargaEfektif;
+            $subtotal += $harga * $item->jumlah;
         }
 
-        return view('chart.index', compact('cartItems', 'subtotal', 'diskonPersen', 'kategoriNama'));
+        return view('chart.index', compact('cartItems', 'subtotal', 'diskonPersen', 'kategoriNama', 'diskonTotal'));
     }
 
     public function countCart(Request $request)
